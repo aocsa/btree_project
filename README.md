@@ -53,3 +53,27 @@ cd build
 cmake ..
 make all
 ```
+
+
+Benchmark
+-------------
+`btree-find-bench` compares `find` in the in-memory B-tree
+(`src/utec/memory/btree.h`) with a frozen copy of its original version
+(`benchmarks/baseline_btree.h`). With the environment from
+the requirements above active, run from the project root:
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --target btree-find-bench --verbose
+./build/btree-find-bench
+```
+
+It is not part of `make all` or `ctest`, so it must be built by name.
+
+Each row reports the median time per lookup for both versions. The ratio is
+baseline time / current time: above 1 means the current version is faster, below
+1 means it is slower. A nonzero exit means the lookup results differed from each
+other or from the expected hit count.
+
+When publishing results, record the CPU model and the full compile flags (shown
+by `--verbose`) next to the output.

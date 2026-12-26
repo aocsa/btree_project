@@ -127,3 +127,11 @@ blazingdb_artifact (
             tests/utec/disk/btree_test.cpp
 
 )
+
+# Standalone benchmark. It must not link btree, whose PUBLIC -O0 would propagate.
+add_executable(btree-find-bench EXCLUDE_FROM_ALL
+    benchmarks/memory_btree_find_bench.cpp)
+target_include_directories(btree-find-bench PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_options(btree-find-bench PRIVATE -O3)
+target_compile_definitions(btree-find-bench PRIVATE NDEBUG)
