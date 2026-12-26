@@ -15,6 +15,9 @@ template <class T, int BTREE_ORDER = 3> class btree {
     NORMAL,
   };
 
+  // Orders up to this value keep the linear scan. Tune with btree-find-bench.
+  static constexpr int LINEAR_SEARCH_MAX_ORDER = 8;
+
   struct node {
     int count{};
     std::array<T, BTREE_ORDER + 1> data{};
@@ -31,6 +34,31 @@ template <class T, int BTREE_ORDER = 3> class btree {
 
     [[nodiscard]] bool is_overflow() const noexcept {
       return count > BTREE_ORDER;
+    }
+
+    // First position in [0, count) whose key is not less than value, or count.
+    // Non-const so that keys with a non-const operator< keep working.
+    [[nodiscard]] int lower_bound(const T &value) {
+      if constexpr (BTREE_ORDER <= LINEAR_SEARCH_MAX_ORDER) {
+        int pos = 0;
+        while (pos < count && data[pos] < value) {
+          ++pos;
+        }
+        return pos;
+      } else {
+        if (count == 0) {
+          return 0;
+        }
+        T *const first = data.data();
+        T *base = first;
+        int remaining = count;
+        while (remaining > 1) {
+          const int half = remaining / 2;
+          base = (base[half] < value) ? base + half : base;
+          remaining -= half;
+        }
+        return static_cast<int>(base - first) + (*base < value ? 1 : 0);
+      }
     }
   };
 
@@ -166,18 +194,14 @@ public:
   bool find(const T &value) { return find(root.get(), value); }
 
   bool find(node *ptr, const T &value) {
-    if (ptr == nullptr) {
-      return false;
+    while (ptr != nullptr) {
+      const int pos = ptr->lower_bound(value);
+      if (pos < ptr->count && ptr->data[pos] == value) {
+        return true;
+      }
+      ptr = ptr->children[pos].get();
     }
-
-    int pos = 0;
-    while (pos < ptr->count && ptr->data[pos] < value) {
-      ++pos;
-    }
-    if (pos < ptr->count && ptr->data[pos] == value) {
-      return true;
-    }
-    return find(ptr->children[pos].get(), value);
+    return false;
   }
 
   void print() {
